@@ -24,8 +24,9 @@ This plugin extends the OpenID Connect Generic (daggerhart) plugin to consume OI
 
 ## Features
 
-- **Role Sync**: Maps `roles` array from provider claims to WordPress roles
-- **Assignments Sync**: Stores `assignments` array in user meta for downstream use
+- **Role Sync**: Maps `roles` array from provider claims to WordPress roles. Only `subscriber`, `contributor`, `author` and `editor` can be granted (filter `soli_oidc_client_grantable_roles`). A missing or unrecognised claim removes every role
+- **Assignments Sync**: Stores `assignments` array in user meta for downstream use. A missing claim stores an empty array
+- **Administrators are left alone**: claim sync never touches a local administrator unless `SOLI_OIDC_CLIENT_SYNC_ADMINISTRATOR` is `true` in `wp-config.php` (or the filter adds `administrator`); with it, the claim can grant and remove the administrator role
 - **SSO Bypass**: Direct WordPress login via `?bypass-sso` parameter
 - **Error Handling**: Retry button on login errors with session reset
 - **Configurable Logout URL**: Settings page for provider logout URL

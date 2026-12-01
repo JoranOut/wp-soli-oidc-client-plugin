@@ -49,8 +49,10 @@ This plugin handles the client side of the OIDC authentication flow:
 ```
 
 - Array of WordPress role slugs
-- First valid role is set as the user's WordPress role
-- Empty array removes all roles (no access)
+- The first value that exactly matches a grantable role becomes the user's WordPress role
+- Grantable by default: `subscriber`, `contributor`, `author`, `editor`. Filter `soli_oidc_client_grantable_roles` changes the list
+- A missing, non-array or empty claim, or one with no grantable value, removes all roles (no access)
+- `administrator` is grantable only with `define( 'SOLI_OIDC_CLIENT_SYNC_ADMINISTRATOR', true );` or by adding it in the filter. Without that opt-in, a user who is a local administrator is left completely untouched: no role change, no assignments change
 
 ### Assignments (from Laravel provider)
 
@@ -76,7 +78,7 @@ This plugin handles the client side of the OIDC authentication flow:
 - `instrument_soort_id` — Instrument type ID
 - `instrument_soort` — Instrument type name
 - `instrument_familie` — Instrument family name (nullable)
-- Stored in user meta (`soli_oidc_assignments`)
+- Stored in user meta (`soli_oidc_assignments`); a missing or non-array claim stores an empty array
 - Available for themes and other plugins
 
 ## Plugin Structure
