@@ -29,6 +29,29 @@ This plugin extends the OpenID Connect Generic (daggerhart) plugin to consume OI
 - **SSO Bypass**: Direct WordPress login via `?bypass-sso` parameter
 - **Error Handling**: Retry button on login errors with session reset
 - **Configurable Logout URL**: Settings page for provider logout URL
+- **Local login for administrators only**: password login, password reset and application passwords are refused for everyone who is not an administrator
+- **No account linking**: a provider login is never attached to an existing local account by username or e-mail (see below)
+
+## Security configuration
+
+**Password login.** Members sign in through the identity provider. Only administrators can still log in with a password (`?bypass-sso`), reset one or use application passwords; that is the break-glass path when the provider is down. Filter `soli_oidc_client_allow_local_login` to change who counts.
+
+**Account linking.** The plugin forces the OIDC client's "Link Existing Users" setting off, whatever is stored or set with `OIDC_LINK_EXISTING_USERS`. A provider login reaches an existing account only when that account already carries its subject (user meta `openid-connect-generic-subject-identity`). To link existing accounts during a migration, add this to `wp-config.php` and remove it afterwards:
+
+```php
+define( 'SOLI_OIDC_CLIENT_ALLOW_ACCOUNT_LINKING', true );
+```
+
+Even then an account with `manage_options` is never linked. Link an administrator by hand: `wp user meta update <login> openid-connect-generic-subject-identity <sub>`.
+
+**ID token signature.** Without a JWKS endpoint the OIDC client does not verify the ID token's signature, and this plugin shows an admin warning. Recommended in `wp-config.php`, with the values from the provider's `/.well-known/openid-configuration`:
+
+```php
+define( 'OIDC_ENDPOINT_JWKS_URL', 'https://admin.soli.nl/...' ); // jwks_uri
+define( 'OIDC_ISSUER', 'https://admin.soli.nl' );               // issuer
+```
+
+The client's JWT library needs a `kid` in the token header that matches a key in the JWKS. Check that before setting the constants, or every SSO login fails with `jwt-verification-failed`.
 
 ## Requirements
 

@@ -116,6 +116,25 @@ async function expectNoPhpDiagnostics( page ) {
 }
 
 /**
+ * Fill the native login form until both values stick.
+ *
+ * wp-login.php moves focus to the username field on a timer; when that fires
+ * mid-fill the password lands in the username field and the submit goes nowhere.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string}                          login
+ * @param {string}                          password
+ */
+async function fillLoginForm( page, login, password ) {
+	await expect( async () => {
+		await page.locator( '#user_login' ).fill( login );
+		await page.locator( '#user_pass' ).fill( password );
+		await expect( page.locator( '#user_login' ) ).toHaveValue( login, { timeout: 500 } );
+		await expect( page.locator( '#user_pass' ) ).toHaveValue( password, { timeout: 500 } );
+	} ).toPass( { timeout: 15000 } );
+}
+
+/**
  * Log into the client without touching the identity provider.
  *
  * The client runs with login_type=auto, so ?bypass-sso is what makes the native
@@ -128,8 +147,7 @@ async function loginAsAdmin( page ) {
 	await page.goto( `${ CLIENT_URL }/wp-login.php?bypass-sso`, {
 		waitUntil: 'domcontentloaded',
 	} );
-	await page.locator( '#user_login' ).fill( 'admin' );
-	await page.locator( '#user_pass' ).fill( 'password' );
+	await fillLoginForm( page, 'admin', 'password' );
 
 	// Wait for the POST's navigation explicitly. The default 5s expect timeout
 	// is not enough for a cold PHP request on a loaded CI runner, which showed
@@ -214,6 +232,7 @@ module.exports = {
 	FATAL_ERROR_PATTERN,
 	PLUGIN_DIAGNOSTIC_PATTERN,
 	expectNoPhpDiagnostics,
+	fillLoginForm,
 	loginAsAdmin,
 	ajax,
 	loginViaSSO,

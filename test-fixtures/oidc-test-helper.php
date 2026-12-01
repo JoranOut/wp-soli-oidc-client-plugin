@@ -13,6 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Lets the suite exercise the linking escape hatch without editing wp-config.php.
+if ( get_option( 'soli_test_allow_account_linking' ) && ! defined( 'SOLI_OIDC_CLIENT_ALLOW_ACCOUNT_LINKING' ) ) {
+	define( 'SOLI_OIDC_CLIENT_ALLOW_ACCOUNT_LINKING', true );
+}
+
 /**
  * Reject the request unless the caller is an administrator.
  */
@@ -115,18 +120,146 @@ add_action( 'wp_ajax_soli_oidc_test_apply_claim', function () {
 } );
 
 /**
- * Delete a scratch user so specs can start from a known state.
+ * Find a user by the `login` or `email` request parameter.
+ *
+ * @return WP_User|null
+ */
+function soli_oidc_test_find_user(): ?WP_User {
+	$login = isset( $_REQUEST['login'] ) ? sanitize_user( wp_unslash( $_REQUEST['login'] ) ) : '';
+	$email = isset( $_REQUEST['email'] ) ? sanitize_email( wp_unslash( $_REQUEST['email'] ) ) : '';
+
+	$user = $login ? get_user_by( 'login', $login ) : false;
+
+	if ( ! $user && $email ) {
+		$user = get_user_by( 'email', $email );
+	}
+
+	return $user ?: null;
+}
+
+/**
+ * Delete a scratch user (by login or email) so specs can start from a known state.
  */
 add_action( 'wp_ajax_soli_oidc_test_delete_user', function () {
 	soli_oidc_test_require_admin();
 
-	$login = isset( $_REQUEST['login'] ) ? sanitize_user( wp_unslash( $_REQUEST['login'] ) ) : '';
-	$user  = $login ? get_user_by( 'login', $login ) : null;
+	$user = soli_oidc_test_find_user();
 
 	if ( $user ) {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		wp_delete_user( $user->ID );
 	}
+
+	wp_send_json_success( true );
+} );
+
+/**
+ * Create a local user with a known password, replacing any user with that login or email.
+ *
+ * Params: login, email, role, password.
+ */
+add_action( 'wp_ajax_soli_oidc_test_create_user', function () {
+	soli_oidc_test_require_admin();
+
+	require_once ABSPATH . 'wp-admin/includes/user.php';
+
+	foreach ( array( 'login', 'email' ) as $field ) {
+		$existing = get_user_by( $field, isset( $_REQUEST[ $field ] ) ? wp_unslash( $_REQUEST[ $field ] ) : '' );
+		if ( $existing ) {
+			wp_delete_user( $existing->ID );
+		}
+	}
+
+	$user_id = wp_insert_user(
+		array(
+			'user_login' => sanitize_user( wp_unslash( $_REQUEST['login'] ?? '' ) ),
+			'user_email' => sanitize_email( wp_unslash( $_REQUEST['email'] ?? '' ) ),
+			'user_pass'  => wp_unslash( $_REQUEST['password'] ?? '' ),
+			'role'       => sanitize_key( wp_unslash( $_REQUEST['role'] ?? 'subscriber' ) ),
+		)
+	);
+
+	if ( is_wp_error( $user_id ) ) {
+		wp_send_json_error( $user_id->get_error_message(), 500 );
+	}
+
+	wp_send_json_success( array( 'id' => $user_id ) );
+} );
+
+/**
+ * Report a user's roles, linked provider subject and whether a reset key is pending.
+ */
+add_action( 'wp_ajax_soli_oidc_test_user_state', function () {
+	soli_oidc_test_require_admin();
+
+	$user = soli_oidc_test_find_user();
+
+	if ( ! $user ) {
+		wp_send_json_success( array( 'exists' => false ) );
+	}
+
+	wp_send_json_success(
+		array(
+			'exists'    => true,
+			'login'     => $user->user_login,
+			'roles'     => array_values( $user->roles ),
+			'subject'   => get_user_option( 'openid-connect-generic-subject-identity', $user->ID ) ?: null,
+			'reset_key' => '' !== (string) $user->user_activation_key,
+		)
+	);
+} );
+
+/**
+ * Create an application password for a user, bypassing the availability check the
+ * plugin restricts, so the suite can prove the password is refused at use.
+ */
+add_action( 'wp_ajax_soli_oidc_test_create_app_password', function () {
+	soli_oidc_test_require_admin();
+
+	$user = soli_oidc_test_find_user();
+
+	if ( ! $user ) {
+		wp_send_json_error( 'no such user', 404 );
+	}
+
+	$created = WP_Application_Passwords::create_new_application_password( $user->ID, array( 'name' => 'e2e-' . wp_generate_password( 6, false ) ) );
+
+	if ( is_wp_error( $created ) ) {
+		wp_send_json_error( $created->get_error_message(), 500 );
+	}
+
+	wp_send_json_success( array( 'password' => $created[0] ) );
+} );
+
+/**
+ * Set the stored link_existing_users value and the escape hatch.
+ *
+ * Params: stored (0|1), hatch (0|1).
+ */
+add_action( 'wp_ajax_soli_oidc_test_set_linking', function () {
+	soli_oidc_test_require_admin();
+
+	$settings                        = get_option( 'openid_connect_generic_settings', array() );
+	$settings['link_existing_users'] = empty( $_REQUEST['stored'] ) ? '0' : '1';
+	update_option( 'openid_connect_generic_settings', $settings );
+
+	update_option( 'soli_test_allow_account_linking', empty( $_REQUEST['hatch'] ) ? 0 : 1 );
+
+	wp_send_json_success( true );
+} );
+
+/**
+ * Set the OIDC client's JWKS endpoint and issuer. Empty values clear them.
+ *
+ * Params: jwks, issuer.
+ */
+add_action( 'wp_ajax_soli_oidc_test_set_jwks', function () {
+	soli_oidc_test_require_admin();
+
+	$settings                  = get_option( 'openid_connect_generic_settings', array() );
+	$settings['endpoint_jwks'] = esc_url_raw( wp_unslash( $_REQUEST['jwks'] ?? '' ) );
+	$settings['issuer']        = sanitize_text_field( wp_unslash( $_REQUEST['issuer'] ?? '' ) );
+	update_option( 'openid_connect_generic_settings', $settings );
 
 	wp_send_json_success( true );
 } );

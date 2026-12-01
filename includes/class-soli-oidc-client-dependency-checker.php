@@ -9,8 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Dependency Checker
  *
- * Checks for the required OpenID Connect Generic (daggerhart) plugin
- * and displays an admin notice if it is not installed.
+ * Checks for the required OpenID Connect Generic (daggerhart) plugin and
+ * warns administrators about a missing plugin or an unverified ID token setup.
  */
 class Dependency_Checker {
 
@@ -41,7 +41,45 @@ class Dependency_Checker {
 				</p>
 			</div>
 			<?php
+			return;
 		}
+
+		if ( '' === self::get_jwks_endpoint() ) {
+			?>
+			<div class="notice notice-warning soli-oidc-client-jwks-notice">
+				<p>
+					<strong><?php esc_html_e( 'Soli OIDC Client', 'soli-oidc-client' ); ?>:</strong>
+					<?php esc_html_e( 'No JWKS endpoint is configured, so the signature of the ID token from the identity provider is not verified.', 'soli-oidc-client' ); ?>
+				</p>
+				<p>
+					<?php
+					printf(
+						/* translators: 1: OIDC_ENDPOINT_JWKS_URL, 2: OIDC_ISSUER, 3: wp-config.php */
+						esc_html__( 'Define %1$s and %2$s in %3$s, with the values from the provider\'s discovery document (jwks_uri and issuer).', 'soli-oidc-client' ),
+						'<code>OIDC_ENDPOINT_JWKS_URL</code>',
+						'<code>OIDC_ISSUER</code>',
+						'<code>wp-config.php</code>'
+					);
+					?>
+				</p>
+			</div>
+			<?php
+		}
+	}
+
+	/**
+	 * The JWKS endpoint the OIDC client will use, from its constant or its settings.
+	 *
+	 * @return string
+	 */
+	public static function get_jwks_endpoint(): string {
+		if ( defined( 'OIDC_ENDPOINT_JWKS_URL' ) ) {
+			return trim( (string) constant( 'OIDC_ENDPOINT_JWKS_URL' ) );
+		}
+
+		$settings = get_option( 'openid_connect_generic_settings', array() );
+
+		return is_array( $settings ) && ! empty( $settings['endpoint_jwks'] ) ? trim( (string) $settings['endpoint_jwks'] ) : '';
 	}
 
 	/**

@@ -120,7 +120,7 @@ wp-env run cli wp option update openid_connect_generic_settings "{
   \"acr_values\": \"\",
   \"enable_logging\": \"1\",
   \"log_limit\": \"1000\",
-  \"link_existing_users\": \"1\",
+  \"link_existing_users\": \"0\",
   \"create_if_does_not_exist\": \"1\",
   \"redirect_user_back\": \"1\",
   \"redirect_on_logout\": \"1\",
@@ -137,6 +137,11 @@ wp-env run cli wp option update openid_connect_generic_settings "{
   \"enable_sso\": \"1\",
   \"allow_internal_idp\": \"1\"
 }" --format=json
+
+# Linking by username or e-mail is off (the plugin forces it off anyway), so the
+# client's admin is linked to the provider's admin by subject up front, the way an
+# existing account is linked in production. The test provider's subject is user_login.
+wp-env run cli wp user meta update admin openid-connect-generic-subject-identity admin
 
 # Set the provider logout URL
 wp-env run cli wp option update soli_oidc_client_logout_url "${PROVIDER_URL}/wp-login.php?action=logout"

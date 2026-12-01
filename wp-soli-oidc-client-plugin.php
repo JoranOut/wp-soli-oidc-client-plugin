@@ -28,6 +28,8 @@ require_once SOLI_OIDC_CLIENT__PLUGIN_DIR_PATH . 'includes/class-soli-oidc-clien
 require_once SOLI_OIDC_CLIENT__PLUGIN_DIR_PATH . 'includes/class-soli-oidc-client-assignments-sync.php';
 require_once SOLI_OIDC_CLIENT__PLUGIN_DIR_PATH . 'includes/class-soli-oidc-client-login-customizer.php';
 require_once SOLI_OIDC_CLIENT__PLUGIN_DIR_PATH . 'includes/class-soli-oidc-client-token-diagnostics.php';
+require_once SOLI_OIDC_CLIENT__PLUGIN_DIR_PATH . 'includes/class-soli-oidc-client-local-login-guard.php';
+require_once SOLI_OIDC_CLIENT__PLUGIN_DIR_PATH . 'includes/class-soli-oidc-client-account-linking.php';
 
 add_action( 'init', function () {
 	load_plugin_textdomain( 'soli-oidc-client', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
@@ -71,6 +73,10 @@ $soli_oidc_client_dependency_checker->init();
 $soli_oidc_client_settings = new Settings();
 $soli_oidc_client_settings->init();
 
+// Password logins stay restricted even when the OIDC client is inactive.
+$soli_oidc_client_local_login_guard = new Local_Login_Guard();
+$soli_oidc_client_local_login_guard->init();
+
 // Only initialize OIDC-dependent features when the client plugin is active
 if ( Dependency_Checker::is_oidc_client_active() ) {
 	$soli_oidc_client_role_sync = new Role_Sync();
@@ -84,4 +90,7 @@ if ( Dependency_Checker::is_oidc_client_active() ) {
 
 	$soli_oidc_client_token_diagnostics = new Token_Diagnostics();
 	$soli_oidc_client_token_diagnostics->init();
+
+	$soli_oidc_client_account_linking = new Account_Linking();
+	$soli_oidc_client_account_linking->init();
 }

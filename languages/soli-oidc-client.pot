@@ -58,3 +58,25 @@ msgstr ""
 #: includes/class-soli-oidc-client-settings.php:92
 msgid "The logout endpoint on the identity provider. Used to clear the provider session when login errors occur."
 msgstr ""
+
+#: includes/class-soli-oidc-client-local-login-guard.php
+msgid "<strong>Error:</strong> Unknown username or incorrect password. Members sign in through the Soli login."
+msgstr ""
+
+#: includes/class-soli-oidc-client-local-login-guard.php
+msgid "This account signs in through the Soli login. Its password cannot be reset here."
+msgstr ""
+
+#: includes/class-soli-oidc-client-account-linking.php
+msgid "Your login could not be linked to an existing account. Contact the site administrator."
+msgstr ""
+
+#: includes/class-soli-oidc-client-dependency-checker.php
+msgid "No JWKS endpoint is configured, so the signature of the ID token from the identity provider is not verified."
+msgstr ""
+
+#. translators: 1: OIDC_ENDPOINT_JWKS_URL, 2: OIDC_ISSUER, 3: wp-config.php
+#: includes/class-soli-oidc-client-dependency-checker.php
+#, php-format
+msgid "Define %1$s and %2$s in %3$s, with the values from the provider's discovery document (jwks_uri and issuer)."
+msgstr ""

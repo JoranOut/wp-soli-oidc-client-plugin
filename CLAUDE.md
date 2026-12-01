@@ -10,6 +10,8 @@ This plugin handles the client side of the OIDC authentication flow:
 2. **Assignments Sync** - Stores the `assignments` array in user meta
 3. **Login Customizer** - SSO bypass, error retry button, login form hiding
 4. **Settings** - Configurable provider logout URL
+5. **Local_Login_Guard** - Password login, password reset and application passwords for administrators only
+6. **Account_Linking** - Forces `link_existing_users` off; `SOLI_OIDC_CLIENT_ALLOW_ACCOUNT_LINKING` re-enables it, never for `manage_options` accounts
 
 ## Architecture
 
@@ -92,7 +94,10 @@ wp-soli-oidc-client-plugin/
 │   ├── class-soli-oidc-client-settings.php
 │   ├── class-soli-oidc-client-role-sync.php
 │   ├── class-soli-oidc-client-assignments-sync.php
-│   └── class-soli-oidc-client-login-customizer.php
+│   ├── class-soli-oidc-client-login-customizer.php
+│   ├── class-soli-oidc-client-local-login-guard.php
+│   ├── class-soli-oidc-client-account-linking.php
+│   └── class-soli-oidc-client-token-diagnostics.php
 ├── languages/
 └── e2e/
     ├── sso-login.spec.js
@@ -143,5 +148,7 @@ npm run test:e2e:headed
 The test environment uses:
 - **Port 8904**: WordPress with daggerhart OIDC client + this plugin
 - **Port 8905**: WordPress with OIDC server + `oidc-laravel-claims.php` mu-plugin
+
+The client's `admin` is linked to the provider's `admin` by subject in `.wp-env-setup.sh`, because linking by e-mail is off. The test provider's tokens carry no `kid`, so JWKS verification cannot be exercised against it.
 
 The `oidc-laravel-claims.php` mu-plugin on the test provider hooks into `oidc_user_claims` to return claims in the Laravel format (`roles` array, `assignments` array).
