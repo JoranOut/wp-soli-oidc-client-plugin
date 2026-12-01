@@ -11,7 +11,7 @@ const { CLIENT_URL } = require( './urls' );
 const { loginViaSSO, ajax } = require( './helpers' );
 
 test.describe( 'Role Sync over SSO', () => {
-	test( 'the provider administrator lands on the client with admin access', async ( {
+	test( 'the provider administrator keeps admin access on the client', async ( {
 		page,
 		context,
 	} ) => {
@@ -43,7 +43,8 @@ test.describe( 'Role Sync over SSO', () => {
 		page,
 		context,
 	} ) => {
-		await loginViaSSO( page, context, 'admin', 'password' );
+		// Not the administrator: claim sync leaves local administrators alone.
+		await loginViaSSO( page, context, 'testuser', 'testpass' );
 
 		const { body } = await ajax( page, 'soli_oidc_check_assignments' );
 

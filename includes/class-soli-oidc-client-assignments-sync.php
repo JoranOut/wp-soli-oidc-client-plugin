@@ -9,8 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Assignments Sync
  *
- * Stores the `assignments` array from the OIDC provider claims
- * in WordPress user meta for downstream use by themes and other plugins.
+ * Stores the `assignments` array from the OIDC provider claims in WordPress user
+ * meta for downstream use by themes and other plugins. A missing claim stores an
+ * empty array. Protected administrators (see Role_Sync) are left alone.
  */
 class Assignments_Sync {
 
@@ -33,11 +34,13 @@ class Assignments_Sync {
 	 * @param array    $user_claim The user claims from the OIDC provider.
 	 */
 	public function sync_assignments_from_claim( \WP_User $user, array $user_claim ): void {
-		if ( ! isset( $user_claim['assignments'] ) || ! is_array( $user_claim['assignments'] ) ) {
+		if ( Role_Sync::is_protected_administrator( $user ) ) {
 			return;
 		}
 
-		$assignments = $this->sanitize_assignments( $user_claim['assignments'] );
+		// A missing or malformed claim clears stale assignments rather than keeping them.
+		$raw         = isset( $user_claim['assignments'] ) && is_array( $user_claim['assignments'] ) ? $user_claim['assignments'] : array();
+		$assignments = $this->sanitize_assignments( $raw );
 
 		update_user_meta( $user->ID, self::META_KEY, $assignments );
 	}
