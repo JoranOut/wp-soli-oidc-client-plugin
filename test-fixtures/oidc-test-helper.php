@@ -18,6 +18,13 @@ if ( get_option( 'soli_test_allow_account_linking' ) && ! defined( 'SOLI_OIDC_CL
 	define( 'SOLI_OIDC_CLIENT_ALLOW_ACCOUNT_LINKING', true );
 }
 
+// WooCommerce is not installed here, so register the role it gives webshop customers.
+add_action( 'init', function () {
+	if ( ! wp_roles()->is_role( 'customer' ) ) {
+		add_role( 'customer', 'Customer', array( 'read' => true ) );
+	}
+} );
+
 /**
  * Reject the request unless the caller is an administrator.
  */
@@ -156,7 +163,7 @@ add_action( 'wp_ajax_soli_oidc_test_delete_user', function () {
 /**
  * Create a local user with a known password, replacing any user with that login or email.
  *
- * Params: login, email, role, password.
+ * Params: login, email, role, password, subject (optional provider subject).
  */
 add_action( 'wp_ajax_soli_oidc_test_create_user', function () {
 	soli_oidc_test_require_admin();
@@ -181,6 +188,10 @@ add_action( 'wp_ajax_soli_oidc_test_create_user', function () {
 
 	if ( is_wp_error( $user_id ) ) {
 		wp_send_json_error( $user_id->get_error_message(), 500 );
+	}
+
+	if ( ! empty( $_REQUEST['subject'] ) ) {
+		update_user_option( $user_id, 'openid-connect-generic-subject-identity', sanitize_text_field( wp_unslash( $_REQUEST['subject'] ) ), true );
 	}
 
 	wp_send_json_success( array( 'id' => $user_id ) );

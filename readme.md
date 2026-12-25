@@ -30,12 +30,12 @@ This plugin extends the OpenID Connect Generic (daggerhart) plugin to consume OI
 - **SSO Bypass**: Direct WordPress login via `?bypass-sso` parameter
 - **Error Handling**: Retry button on login errors with session reset
 - **Configurable Logout URL**: Settings page for provider logout URL
-- **Local login for administrators only**: password login, password reset and application passwords are refused for everyone who is not an administrator
+- **No local login for members**: password login, password reset and application passwords are refused for everyone except administrators. Webshop customers keep password login and reset
 - **No account linking**: a provider login is never attached to an existing local account by username or e-mail (see below)
 
 ## Security configuration
 
-**Password login.** Members sign in through the identity provider. Only administrators can still log in with a password (`?bypass-sso`), reset one or use application passwords; that is the break-glass path when the provider is down. Filter `soli_oidc_client_allow_local_login` to change who counts.
+**Password login.** Members sign in through the identity provider. Only administrators can still log in with a password (`?bypass-sso`), reset one or use application passwords; that is the break-glass path when the provider is down. WooCommerce customers have no provider account, so an account whose only role is `customer` and that is not linked to the provider can log in with a password and reset it, but not use application passwords. Filter `soli_oidc_client_allow_local_login` to change who counts.
 
 **Account linking.** The plugin forces the OIDC client's "Link Existing Users" setting off, whatever is stored or set with `OIDC_LINK_EXISTING_USERS`. A provider login reaches an existing account only when that account already carries its subject (user meta `openid-connect-generic-subject-identity`). To link existing accounts during a migration, add this to `wp-config.php` and remove it afterwards:
 

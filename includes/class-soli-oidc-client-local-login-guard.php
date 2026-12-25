@@ -9,10 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Local Login Guard
  *
- * Only administrators may log in with a password, reset one or use application
- * passwords; everyone else logs in through the identity provider. Without this a
- * member whose access was withdrawn at the provider could reset the password and
- * keep the last synced role and assignments indefinitely.
+ * Only administrators and webshop customers may log in with a password or reset
+ * one; members log in through the identity provider. Otherwise a member whose
+ * access was withdrawn there could keep the last synced role indefinitely.
  */
 class Local_Login_Guard {
 
@@ -39,19 +38,37 @@ class Local_Login_Guard {
 	 * @return bool
 	 */
 	public static function may_use_local_login( \WP_User $user ): bool {
-		$allowed = in_array( 'administrator', (array) $user->roles, true ) || is_super_admin( $user->ID );
+		$allowed = in_array( 'administrator', (array) $user->roles, true )
+			|| is_super_admin( $user->ID )
+			|| self::is_shop_customer( $user );
 
 		/**
 		 * Filter whether a user may log in with a password, reset it or use application passwords.
 		 *
-		 * @param bool     $allowed Whether local login is allowed. Default: administrators only.
+		 * Customers never get application passwords, whatever this returns.
+		 *
+		 * @param bool     $allowed Whether local login is allowed. Default: administrators and webshop customers.
 		 * @param \WP_User $user    The user.
 		 */
 		return (bool) apply_filters( 'soli_oidc_client_allow_local_login', $allowed, $user );
 	}
 
 	/**
-	 * Refuse password logins for non-administrators.
+	 * Whether this is a WooCommerce customer without a provider account.
+	 *
+	 * An account with any other role, or one linked to the provider, belongs to a
+	 * member and stays SSO-only.
+	 *
+	 * @param \WP_User $user The user.
+	 * @return bool
+	 */
+	private static function is_shop_customer( \WP_User $user ): bool {
+		return array( 'customer' ) === array_values( (array) $user->roles )
+			&& ! get_user_option( Account_Linking::SUBJECT_OPTION, $user->ID );
+	}
+
+	/**
+	 * Refuse password logins for members.
 	 *
 	 * A refused correct password and an unknown user or wrong password get the
 	 * same error, so the form reveals neither that an account exists nor that a
@@ -80,7 +97,7 @@ class Local_Login_Guard {
 	}
 
 	/**
-	 * Refuse password reset keys for non-administrators.
+	 * Refuse password reset keys for members.
 	 *
 	 * @param bool|\WP_Error $allow   Whether the reset is allowed.
 	 * @param int            $user_id The user ID.
@@ -145,7 +162,7 @@ class Local_Login_Guard {
 	 * @return bool
 	 */
 	public function restrict_application_passwords( $available, $user ) {
-		if ( ! $user instanceof \WP_User || ! self::may_use_local_login( $user ) ) {
+		if ( ! $user instanceof \WP_User || self::is_shop_customer( $user ) || ! self::may_use_local_login( $user ) ) {
 			return false;
 		}
 
