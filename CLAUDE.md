@@ -10,7 +10,7 @@ This plugin handles the client side of the OIDC authentication flow:
 2. **Assignments Sync** - Stores the `assignments` array in user meta
 3. **Login Customizer** - SSO bypass, error retry button, login form hiding
 4. **Settings** - Configurable provider logout URL
-5. **Local_Login_Guard** - Password login, password reset and application passwords for administrators only
+5. **Local_Login_Guard** - Password login, password reset and application passwords for administrators only; unlinked WooCommerce customers keep password login and reset
 6. **Account_Linking** - Forces `link_existing_users` off; `SOLI_OIDC_CLIENT_ALLOW_ACCOUNT_LINKING` re-enables it, never for `manage_options` accounts
 
 ## Architecture
